@@ -90,5 +90,16 @@ Running log of AI assistance. Merged into the README at the end of the project.
   table layout); no retry on chart errors.
 - **I did:** _(to be filled in by me)_
 
+### Phase 11: Full verification
+- **AI did:** ran the full backend suite (43 passed); a fresh-clone install, test and
+  build; `npm audit` (0 vulnerabilities); WCAG contrast calculations; four
+  headless-Chrome suites (46/46 checks) including a keyboard-only walkthrough; wrote
+  the manual test checklist in `README.md`.
+- **AI found and fixed:** input/severity border contrast was 1.81:1 (now 3.55:1).
+- **AI note:** the browser test scripts were run ad hoc from a scratch folder and are
+  not committed.
+- **I did:** _(to be filled in by me)_
+
 ## Still unverified
-- Keyboard-only navigation has not been tested by a person yet.
+- Manual checklist (README) has not been worked through by a person yet.
+- Keyboard change of the patient dropdown (macOS native menu); screen-reader use.

@@ -549,3 +549,46 @@ no duplicate detection; a production app might add an idempotency key.
 
 **Q: How do you protect against script injection?** React renders text as text. I
 tested it by saving `<img src=x onerror=...>`: it displays literally and nothing runs.
+
+## 11. Final verification (Phase 11)
+
+### What was checked (real results)
+| Check | Result |
+|---|---|
+| Backend test suite (`pytest -v`) | **43 passed** (1 harmless deprecation warning from Starlette about `httpx`) |
+| **Fresh clone** → new venv → `pip install -r requirements.txt` → `pytest` | 43 passed |
+| Fresh clone → `npm ci` → `npm run lint` → `npm run build` | clean lint, build succeeded |
+| `npm audit` | 0 vulnerabilities |
+| Files tracked in git | no `.db`, `.venv`, `node_modules`, `dist` or `.env` |
+| Browser suite 1: integration | 11/11 |
+| Browser suite 2: chart + cards | 11/11 |
+| Browser suite 3: edge cases | 17/17 |
+| Browser suite 4: keyboard only | 7/7 |
+| Colour contrast (WCAG AA) | all text pairs pass (5.47:1 to 14.56:1); one failure found and fixed (input borders) |
+
+### Why a "fresh clone" check matters
+"It works on my machine" isn't enough. A reviewer starts from an empty folder.
+Cloning into a new folder and following only the documented commands proves the
+repo contains everything needed (and nothing that shouldn't be there).
+
+### Contrast, in plain English
+**Contrast ratio** measures how much a colour stands out from its background, from
+1:1 (invisible) to 21:1 (black on white). WCAG AA requires **4.5:1** for normal text
+and **3:1** for things like input borders and focus outlines, so people with low
+vision can see them. Our input borders were 1.81:1, too faint, and are now 3.55:1.
+
+### What automated checks could NOT cover (on the manual checklist)
+- Changing the patient dropdown with the keyboard: on macOS this opens a native
+  menu that headless Chrome can't drive.
+- Custom patient ID entry, chart tooltips on hover, whitespace-only description in
+  the browser (covered by a backend test, not a browser test).
+
+### Interview Q&A
+**Q: How do you know a new developer could run your project?** I cloned the repo into
+an empty folder and followed only the README commands: tests passed and the
+frontend built.
+
+**Q: Did you test accessibility?** Yes. I computed contrast ratios for every colour
+pair (and fixed one failing border), and ran a keyboard-only script that logs an
+entry using Tab, Space, arrow keys and Enter, checking for a visible focus outline
+at every stop. A screen-reader test is still a manual step.
