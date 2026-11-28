@@ -137,7 +137,6 @@ healthtrack/
 │   │   └── main.jsx           # React entry point
 │   └── package.json
 ├── LEARNING_GUIDE.md          # plain-English explanations of every part
-├── CLAUDE.md                  # instructions given to the AI assistant
 └── README.md
 ```
 
@@ -428,7 +427,10 @@ database such as PostgreSQL.
 ## AI usage
 
 **Tool:** Claude Code (Anthropic, model Claude Opus 5.5), used in VS Code
-throughout the build. The instructions I gave it are in [`CLAUDE.md`](CLAUDE.md).
+throughout the build. I gave it a written brief (kept locally, not in this repo)
+covering the requirements, the fixed tech stack, the project structure, coding
+rules, honesty rules (never fabricate results; mark anything unverified) and a
+phase-by-phase plan in which it explained each step to me before moving on.
 
 **What the AI did, by phase**
 
