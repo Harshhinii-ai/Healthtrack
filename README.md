@@ -356,7 +356,7 @@ refusal of timezone-naive timestamps, and the database CHECK constraints
 
 ### Fresh-clone check
 The repository was cloned into an empty folder and set up using only the commands
-above: 45 tests passed, `npm ci`, lint and build succeeded, `npm audit` reported 0
+above: 48 tests passed, `npm ci`, lint and build succeeded, `npm audit` reported 0
 vulnerabilities.
 
 ## Requirement traceability
