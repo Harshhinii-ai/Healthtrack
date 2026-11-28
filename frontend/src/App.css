@@ -4,7 +4,8 @@
   --surface: #ffffff;
   --text: #1c2b33;
   --text-muted: #4a5a63;      /* 7.2:1 on white: passes WCAG AA for small text */
-  --border: #dde3e6;
+  --border: #dde3e6;          /* decorative card/table lines only */
+  --control-border: #7d8a91;  /* input + severity outlines: 3.55:1 on white (WCAG 1.4.11 needs 3:1) */
   --teal: #0f766e;            /* 5.4:1 on white */
   --teal-dark: #115e59;
   --teal-soft: #e6f4f2;
@@ -73,7 +74,7 @@ h1, h2, p { margin: 0; }
 
 input, select, textarea {
   width: 100%; font: inherit; color: var(--text); background: var(--surface);
-  border: 1px solid #b8c2c7; border-radius: 8px; padding: 10px 12px;
+  border: 1px solid var(--control-border); border-radius: 8px; padding: 10px 12px;
 }
 textarea { resize: vertical; }
 input[aria-invalid="true"] { border-color: var(--danger); }
@@ -91,7 +92,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .severity-option input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .severity-option span {
   display: block; text-align: center; padding: 8px 0; border-radius: 8px; font-weight: 600;
-  border: 1px solid #b8c2c7; background: var(--surface);
+  border: 1px solid var(--control-border); background: var(--surface);
 }
 .severity-option input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
 .severity-option.selected span { background: var(--teal); border-color: var(--teal); color: #fff; }
