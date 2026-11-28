@@ -3,17 +3,19 @@ import { useState } from 'react'
 const MAX_DESCRIPTION = 500
 const SEVERITIES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-// onSubmit receives { description, severity } and must return a Promise that
-// resolves to true when the entry was saved, or false when it was not.
+// onSubmit receives { description, severity } and returns a Promise that
+// throws (with a readable message) if the entry could not be saved.
 function SymptomForm({ onSubmit }) {
   const [description, setDescription] = useState('')
   const [severity, setSeverity] = useState(null)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
     if (submitting) return // guards against a double click sending twice
+    setSuccess('')
 
     const trimmed = description.trim()
     if (!trimmed) {
@@ -27,12 +29,17 @@ function SymptomForm({ onSubmit }) {
 
     setError('')
     setSubmitting(true)
-    const saved = await onSubmit({ description: trimmed, severity })
-    setSubmitting(false)
-    // Only clear the form when the save worked, so nothing typed is lost on failure.
-    if (saved) {
+    try {
+      await onSubmit({ description: trimmed, severity })
+      // Only clear the form after a successful save. On failure (catch below)
+      // everything the patient typed stays in place so they can retry.
       setDescription('')
       setSeverity(null)
+      setSuccess('Symptom saved.')
+    } catch (submitError) {
+      setError(`Not saved: ${submitError.message}`)
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -47,7 +54,10 @@ function SymptomForm({ onSubmit }) {
             rows={3}
             maxLength={MAX_DESCRIPTION}
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value)
+              setSuccess('')
+            }}
             placeholder="e.g. Throbbing headache behind the eyes"
           />
           <p className="hint">{description.length}/{MAX_DESCRIPTION}</p>
@@ -72,6 +82,7 @@ function SymptomForm({ onSubmit }) {
         </fieldset>
 
         {error && <p className="form-message error" role="alert">{error}</p>}
+        {success && <p className="form-message success" role="status">{success}</p>}
 
         <button type="submit" className="btn btn-primary" disabled={submitting}>
           {submitting ? 'Saving…' : 'Save entry'}

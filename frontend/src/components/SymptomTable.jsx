@@ -15,7 +15,7 @@ function severityLevel(severity) {
   return 'high'
 }
 
-function SymptomTable({ logs }) {
+function SymptomTable({ logs, loading, error, onRetry }) {
   return (
     <section className="card" aria-labelledby="history-heading">
       <div className="card-header">
@@ -23,8 +23,19 @@ function SymptomTable({ logs }) {
         {logs.length > 0 && <span className="count">{logs.length} {logs.length === 1 ? 'entry' : 'entries'}</span>}
       </div>
 
+      {error && (
+        <div className="form-message error" role="alert">
+          <p>Couldn't load the history. {error}</p>
+          <button type="button" className="btn btn-secondary retry" onClick={onRetry}>Try again</button>
+        </div>
+      )}
+
       {logs.length === 0 ? (
-        <p className="empty-state">No symptoms logged yet. Add the first entry using the form.</p>
+        !error && (
+          <p className="empty-state" role="status">
+            {loading ? 'Loading history…' : 'No symptoms logged yet. Add the first entry using the form.'}
+          </p>
+        )
       ) : (
         <div className="table-wrap">
           <table>

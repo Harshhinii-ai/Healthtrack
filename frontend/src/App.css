@@ -107,6 +107,8 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 
 .form-message { padding: 10px 12px; border-radius: 8px; margin-bottom: var(--space-4); }
 .form-message.error { background: var(--danger-soft); color: var(--danger); }
+.form-message.success { background: var(--teal-soft); color: var(--teal-dark); }
+.retry { margin-top: var(--space-2); }
 .field-error { color: var(--danger); width: 100%; }
 
 /* ---------- Table ---------- */

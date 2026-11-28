@@ -333,3 +333,84 @@ common parent. This is called "lifting state up".
 
 **Q: How do you prevent XSS (script injection) in the table?** React escapes text
 in JSX automatically, so user text is displayed, never executed.
+
+## 8. Connecting frontend and backend (Phase 8)
+
+**Files:** `frontend/src/services/api.js` (new), `App.jsx`, `SymptomForm.jsx`,
+`SymptomTable.jsx`
+
+### Key terms
+- **fetch:** the browser's built-in function for sending an HTTP request, e.g.
+  `fetch('http://localhost:8000/api/symptoms', { method: 'POST', body: ... })`.
+- **Asynchronous (async) code:** a request takes time. Instead of freezing the page
+  while waiting, JavaScript carries on and comes back when the answer arrives. Like
+  ordering food and getting a buzzer: you don't stand at the counter.
+- **Promise:** that buzzer. An object that will later hold either the result or an
+  error.
+- **`async` / `await`:** a readable way to wait for a Promise: `const data = await
+  getSymptoms(id)` means "pause this function here until the data arrives".
+- **try / catch:** "try this; if it throws an error, run the catch block instead
+  of crashing". Used in the form to show "Not saved: …".
+- **`useEffect`:** tells React "after drawing the screen, also do this side job",
+  here loading the history. The list at the end, `[patientId, refreshKey]`, says
+  *when* to rerun it: whenever the patient changes or we ask for a refresh.
+
+### Why one `api.js` file?
+Components never call `fetch` themselves. They call `getSymptoms()` and
+`createSymptom()`. All the network details (URL, headers, timeout, turning failures
+into friendly messages) live in one place. If the API address changes, I edit one
+line.
+
+### What happens when the patient clicks "Save entry"
+1. `SymptomForm` checks the input locally (description, severity chosen).
+2. It disables the button, then `await`s `onSubmit(...)`, which is `App.handleSubmit`.
+3. `App` calls `createSymptom()` in `api.js`, which sends `POST /api/symptoms`.
+4. The backend validates, saves, and returns **201**.
+5. `App` calls `reloadHistory()`, which bumps `refreshKey`, so the `useEffect` reruns
+   and fetches the updated list, and the new entry appears at the bottom.
+6. The form clears and shows "Symptom saved."
+7. **If any step fails**, `api.js` throws an `ApiError` with a readable message, the
+   form's `catch` shows "Not saved: …", and the typed text is **kept**.
+
+### How `api.js` turns failures into messages
+| What went wrong | How we detect it | Message |
+|---|---|---|
+| Server down / no internet / CORS | `fetch` itself throws | "Can't reach the server…" |
+| No answer within 10 s | `AbortSignal.timeout` fires | "The server took too long…" |
+| Server crashed (5xx) | `response.status >= 500` | "The server ran into a problem…" (no internals) |
+| Validation error (422) | `!response.ok` | the backend's own friendly `error` text |
+
+### Two subtle bugs I prevented
+- **Race condition when switching patients quickly:** if P-1001's request is slow
+  and I switch to P-1002, the old answer could arrive *last* and show P-1001's data
+  under P-1002. The `ignore` flag in the effect's **cleanup function** discards
+  answers for a patient who is no longer selected.
+- **Typed text under the wrong patient:** `<SymptomForm key={patientId} />` gives
+  the form a fresh start when the patient changes, so half-typed text for one
+  patient can't be saved to another.
+
+### CORS in practice
+The frontend runs on `http://localhost:5173` and the API on `http://localhost:8000`.
+Different ports count as different "origins", so the browser asks the API for
+permission first. The API only allows `http://localhost:5173`. (Opening the app via
+`127.0.0.1:5173` instead would be blocked, because that's a different origin.)
+
+### How it was verified (real results)
+An automated browser script (headless Chrome) ran against the real backend on a
+throwaway database. All 11 checks passed: empty-history message, empty description
+and missing severity blocked, save + auto-refresh, form cleared, newest at the
+bottom, entries survive a page refresh, switching patient shows only that
+patient's data, and with the backend stopped: a readable network error, typed
+text kept, and the Save button re-enabled.
+
+### Interview Q&A
+**Q: Why does the table reload from the server after saving, instead of just adding
+the entry locally?** The server is the source of truth. Reloading shows exactly what
+was stored, including the server's id and timestamp, and confirms it really saved.
+
+**Q: What is `useEffect` for here?** Loading data from the backend is a "side effect",
+something outside drawing the screen. `useEffect` runs it after rendering, and
+again whenever the patient changes or a refresh is requested.
+
+**Q: How do you stop double submissions?** The Save button is disabled while a
+request is in flight, and the submit handler returns early if one is already running.

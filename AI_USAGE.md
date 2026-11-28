@@ -58,7 +58,16 @@ Running log of AI assistance. Merged into the README at the end of the project.
   displayed in IST; footer medical disclaimer.
 - **I did:** _(to be filled in by me)_
 
+### Phase 8: Frontend ↔ backend integration
+- **AI did:** wrote `services/api.js`; connected `App.jsx` with `useEffect` loading,
+  refresh after submit, loading/error/retry states; ran build + lint; wrote and ran
+  a headless-Chrome end-to-end script (11/11 checks passed) against a throwaway
+  database.
+- **AI suggested:** a 10-second request timeout; discarding stale responses when the
+  patient changes; resetting the form when the patient changes; moving loading-state
+  updates out of the effect after the linter flagged it.
+- **I did:** _(to be filled in by me)_
+
 ## Still unverified
 - Required tests 16–18 (trend) — the trend endpoint is built in Phase 9.
-- Frontend interactions (typing, choosing severity, submitting, keyboard-only use)
-  were not clicked through by the AI; only build, lint and screenshots were checked.
+- Keyboard-only navigation has not been tested by a person yet.

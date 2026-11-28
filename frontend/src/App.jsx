@@ -1,25 +1,49 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import PatientSelector from './components/PatientSelector.jsx'
 import SymptomForm from './components/SymptomForm.jsx'
 import SymptomTable from './components/SymptomTable.jsx'
+import { createSymptom, getSymptoms } from './services/api.js'
 
 function App() {
   const [patientId, setPatientId] = useState('P-1001')
-  // Phase 7: entries live in memory only (lost on page refresh).
-  // Phase 8 replaces this with calls to the backend API.
-  const [logsByPatient, setLogsByPatient] = useState({})
-  const logs = logsByPatient[patientId] ?? []
+  const [logs, setLogs] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  // Bumping this number tells the effect below to fetch the history again.
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    // If the patient changes before this request finishes, `ignore` stops the
+    // old (now wrong) response from overwriting the new patient's data.
+    let ignore = false
+    getSymptoms(patientId)
+      .then((data) => { if (!ignore) setLogs(data) })
+      .catch((error) => { if (!ignore) setLoadError(error.message) })
+      .finally(() => { if (!ignore) setLoading(false) })
+
+    return () => { ignore = true }
+  }, [patientId, refreshKey])
+
+  // Loading flags are set here, in the events that trigger a fetch, rather than
+  // inside the effect (React's recommendation: avoids an extra render).
+  function reloadHistory() {
+    setLoading(true)
+    setLoadError('')
+    setRefreshKey((key) => key + 1)
+  }
+
+  function handlePatientChange(id) {
+    if (id === patientId) return
+    setLogs([]) // never show one patient's entries under another patient's ID
+    setLoading(true)
+    setLoadError('')
+    setPatientId(id)
+  }
 
   async function handleSubmit({ description, severity }) {
-    const entry = {
-      id: Date.now(),
-      patient_id: patientId,
-      description,
-      severity,
-      timestamp: new Date().toISOString(),
-    }
-    setLogsByPatient((prev) => ({ ...prev, [patientId]: [...(prev[patientId] ?? []), entry] }))
-    return true
+    // Throws an ApiError on failure; SymptomForm catches it and shows the message.
+    await createSymptom({ patientId, description, severity })
+    reloadHistory() // so the table shows the saved entry
   }
 
   return (
@@ -35,13 +59,18 @@ function App() {
       </header>
 
       <main className="app-main">
-        <PatientSelector patientId={patientId} onChange={setPatientId} />
+        <PatientSelector patientId={patientId} onChange={handlePatientChange} />
 
         <div className="grid-two">
-          <SymptomForm onSubmit={handleSubmit} />
+          <SymptomForm key={patientId} onSubmit={handleSubmit} />
         </div>
 
-        <SymptomTable logs={logs} />
+        <SymptomTable
+          logs={logs}
+          loading={loading}
+          error={loadError}
+          onRetry={reloadHistory}
+        />
       </main>
 
       <footer className="app-footer">
