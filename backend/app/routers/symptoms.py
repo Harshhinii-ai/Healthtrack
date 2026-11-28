@@ -1,11 +1,15 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Path
 from sqlalchemy.orm import Session
 
 from .. import crud
 from ..database import get_db
-from ..schemas import SymptomCreate, SymptomOut
+from ..schemas import PATIENT_ID_PATTERN, SymptomCreate, SymptomOut
 
 router = APIRouter(prefix="/api", tags=["symptoms"])
+
+PatientIdPath = Annotated[str, Path(min_length=1, max_length=64, pattern=PATIENT_ID_PATTERN)]
 
 
 @router.post("/symptoms", response_model=SymptomOut, status_code=201)
@@ -13,3 +17,9 @@ def submit_symptom(payload: SymptomCreate, db: Session = Depends(get_db)):
     # By the time this runs, FastAPI has already validated `payload`.
     # Invalid requests never reach this function, so they are never saved.
     return crud.create_symptom(db, payload)
+
+
+@router.get("/patients/{patient_id}/symptoms", response_model=list[SymptomOut])
+def get_patient_symptoms(patient_id: PatientIdPath, db: Session = Depends(get_db)):
+    # An unknown patient simply has no rows, so this returns [] with status 200.
+    return crud.list_symptoms(db, patient_id)

@@ -30,5 +30,15 @@ Running log of AI assistance. Merged into the README at the end of the project.
   timezone-aware times.
 - **I did:** _(to be filled in by me)_
 
+### Phase 5: Validation and endpoints
+- **AI did:** wrote `schemas.py`, `crud.py`, `routers/symptoms.py` and `main.py`
+  (friendly 422 messages, generic 500 handler, CORS); tested the live server with
+  curl on a throwaway database.
+- **AI suggested:** `extra="forbid"` to reject client-sent timestamps; a patient-ID
+  character pattern; returning the created record on 201.
+- **AI found and fixed:** broken-JSON errors reported field `"1"` (a character
+  position); positions are now ignored.
+- **I did:** _(to be filled in by me)_
+
 ## Still unverified
 - Nothing yet.

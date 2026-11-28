@@ -132,3 +132,84 @@ the API.
 
 **Q: Why index patient_id?** Every main query filters by patient. The index makes
 those lookups fast as the table grows.
+
+## 5. Validation and API endpoints (Phase 5)
+
+**Files:** `schemas.py` (rules), `crud.py` (database work), `routers/symptoms.py`
+(URLs), `main.py` (app setup, error handling, CORS)
+
+### Key terms
+- **API:** the menu of things the backend can do, and how to ask for them.
+- **HTTP:** the language browsers and servers use to talk. Every request has a
+  **method** (what to do) and a **URL** (what to do it to).
+- **GET / POST:** GET = "give me data" (reading the history). POST = "here is new
+  data, save it" (logging a symptom).
+- **REST:** a convention for designing URLs around *things*:
+  `/api/patients/P-1001/symptoms` reads naturally as "patient P-1001's symptoms".
+- **JSON:** the text format the data travels in, e.g.
+  `{"patient_id": "P-1001", "description": "Headache", "severity": 5}`.
+- **Status codes:** a 3-digit result number. **200** OK · **201** created ·
+  **422** your data broke a rule · **500** the server broke.
+- **FastAPI:** the Python framework that turns my functions into web URLs and
+  auto-generates the Swagger test page at `/docs`.
+- **Pydantic:** checks incoming data against rules *before* my code sees it, like a
+  bouncer checking IDs at the door.
+- **CRUD:** Create, Read, Update, Delete, the four basic database jobs. We use
+  Create (`create_symptom`) and Read (`list_symptoms`).
+- **CORS:** a browser safety rule. A page from `localhost:5173` may only call an API
+  on `localhost:8000` if the API says "I trust that address". We trust only our
+  own frontend.
+
+### What happens when a patient submits a symptom
+1. The browser sends `POST /api/symptoms` with JSON.
+2. FastAPI hands the JSON to Pydantic (`SymptomCreate`).
+3. Pydantic strips spaces, then checks every rule. **If any rule fails**, my
+   error handler turns Pydantic's technical message into a friendly one and returns
+   **422**. My function never runs, so nothing is saved.
+4. If valid, the router calls `crud.create_symptom`, which adds the row and commits.
+5. The database fills in `id`; the server's clock fills in `timestamp`.
+6. The API returns **201** with the saved record.
+
+### The rules and why
+| Rule | How | Why |
+|---|---|---|
+| Trim spaces | `str_strip_whitespace=True` | `"   "` must count as empty |
+| Description not empty, ≤ 500 chars | `min_length=1, max_length=500` | Required; stops huge inputs |
+| Severity 1–10 | `ge=1, le=10` | The scale the app uses |
+| Severity must be a real integer | `StrictInt` | Normally Pydantic turns `"5"` into `5` and `true` into `1`, which hides client bugs |
+| Patient ID: letters, numbers, `-`, `_` | `pattern=` | Safe to put in a URL; blocks odd input |
+| No extra fields | `extra="forbid"` | A client can't sneak in its own `timestamp` |
+
+### Sorting history: why `timestamp ASC, id ASC`?
+Two entries can have the exact same timestamp. Sorting by timestamp alone would
+leave their order up to the database, which could differ between requests. Adding
+`id` as a **tie-breaker** makes the order the same every time (**deterministic**).
+
+### Errors never leak internals
+The 500 handler logs the real error on the server but sends the client only
+"Something went wrong on our side." Stack traces can reveal file paths, SQL and
+library versions, which are useful to an attacker.
+
+### How it was verified (real results)
+With the live server on a throwaway database: a valid entry returned 201 with the
+description trimmed. Empty, whitespace-only, severity 0/11/"5"/5.5/true, blank
+patient ID, missing fields, an extra `timestamp`, broken JSON and a JSON array all
+returned 422 with a readable message, and only the 1 valid row was in the
+database. History came back oldest-first with the tie-break working, filtered to
+one patient, and `[]` with 200 for an unknown patient. CORS allowed
+`localhost:5173` and refused another origin.
+
+### Interview Q&A
+**Q: Why 422 and not 400?** 422 means "I understood your request, but the data
+breaks a rule". That's exactly a validation failure. It's also FastAPI's standard.
+
+**Q: How do you guarantee invalid data is never saved?** Validation runs before my
+route function, so invalid data never reaches the database code. As a backup, the
+database's CHECK constraints refuse bad severities and blank descriptions.
+
+**Q: Why return [] instead of 404 for a patient with no logs?** "No entries yet" is
+a normal state, not an error. The frontend can just show "No symptoms logged yet."
+
+**Q: Is filtering by patient_id secure?** No. It isn't authentication. Anyone who
+knows an ID could read that patient's logs. A real product needs login and checks
+that the user may see that patient's data.
