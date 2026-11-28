@@ -249,3 +249,94 @@ def test_cors_allows_only_the_frontend_origin(client):
 
     assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
     assert "access-control-allow-origin" not in blocked.headers
+
+
+# ---------------------------------------------------------------- trend
+
+# "Now" for trend tests: 28 Nov 2026, 12:00 IST (06:30 UTC).
+TREND_NOW = datetime(2026, 11, 28, 6, 30, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def trend_db(session_factory, monkeypatch):
+    """Freeze the server clock at TREND_NOW and return a helper that inserts logs."""
+    monkeypatch.setattr(crud, "utc_now", lambda: TREND_NOW)
+
+    def add(severity, timestamp, patient_id="P-1001"):
+        with session_factory() as db:
+            db.add(SymptomLog(patient_id=patient_id, description="Fictional entry",
+                              severity=severity, timestamp=timestamp))
+            db.commit()
+
+    return add
+
+
+def trend(client, patient_id="P-1001", days=None):
+    url = f"/api/patients/{patient_id}/trend"
+    return client.get(url if days is None else f"{url}?days={days}")
+
+
+def test_trend_calculates_correct_daily_average(client, trend_db):  # required test 16
+    trend_db(2, datetime(2026, 11, 27, 4, 0, tzinfo=timezone.utc))
+    trend_db(5, datetime(2026, 11, 27, 8, 0, tzinfo=timezone.utc))
+    trend_db(6, datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc))
+    trend_db(9, datetime(2026, 11, 28, 5, 0, tzinfo=timezone.utc))
+    trend_db(1, datetime(2026, 11, 28, 5, 0, tzinfo=timezone.utc), patient_id="P-1002")
+
+    res = trend(client)
+
+    assert res.status_code == 200
+    assert res.json() == [
+        {"date": "2026-11-27", "average_severity": 4.33, "count": 3},  # (2+5+6)/3
+        {"date": "2026-11-28", "average_severity": 9.0, "count": 1},
+    ]
+
+
+def test_trend_groups_by_ist_calendar_day(client, trend_db):
+    # 19:00 UTC on the 20th is 00:30 IST on the 21st, so it belongs to the 21st.
+    trend_db(8, datetime(2026, 11, 20, 19, 0, tzinfo=timezone.utc))
+    # 18:00 UTC on the 20th is 23:30 IST on the 20th.
+    trend_db(2, datetime(2026, 11, 20, 18, 0, tzinfo=timezone.utc))
+
+    dates = {p["date"]: p["average_severity"] for p in trend(client).json()}
+
+    assert dates == {"2026-11-20": 2.0, "2026-11-21": 8.0}
+
+
+def test_trend_only_includes_last_30_days(client, trend_db):  # required test 17
+    # Today is 28 Nov (IST), so the window is 30 Oct .. 28 Nov inclusive.
+    trend_db(3, datetime(2026, 10, 29, 12, 0, tzinfo=timezone.utc))   # 29 Oct IST: excluded
+    trend_db(4, datetime(2026, 10, 29, 18, 30, tzinfo=timezone.utc))  # 00:00 IST 30 Oct: included
+    trend_db(7, datetime(2026, 11, 28, 6, 0, tzinfo=timezone.utc))    # today: included
+
+    points = trend(client).json()
+
+    assert [p["date"] for p in points] == ["2026-10-30", "2026-11-28"]
+
+
+def test_trend_omits_days_without_entries(client, trend_db):
+    trend_db(3, datetime(2026, 11, 20, 6, 0, tzinfo=timezone.utc))
+    trend_db(6, datetime(2026, 11, 25, 6, 0, tzinfo=timezone.utc))
+
+    points = trend(client).json()
+
+    assert [p["date"] for p in points] == ["2026-11-20", "2026-11-25"]  # no zero-filled gaps
+
+
+def test_trend_respects_days_parameter(client, trend_db):
+    trend_db(3, datetime(2026, 11, 26, 6, 0, tzinfo=timezone.utc))
+    trend_db(6, datetime(2026, 11, 28, 6, 0, tzinfo=timezone.utc))
+
+    assert [p["date"] for p in trend(client, days=1).json()] == ["2026-11-28"]
+
+
+def test_empty_trend_returns_empty_list(client, trend_db):  # required test 18
+    res = trend(client, "P-9999")
+
+    assert res.status_code == 200
+    assert res.json() == []
+
+
+@pytest.mark.parametrize("days", [0, -5, 366, "abc"])
+def test_trend_rejects_invalid_days(client, days):
+    assert trend(client, days=days).status_code == 422

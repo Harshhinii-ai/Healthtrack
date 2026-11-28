@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
@@ -33,3 +33,11 @@ class SymptomOut(BaseModel):
     description: str
     severity: int
     timestamp: datetime
+
+
+class TrendPoint(BaseModel):
+    """Average severity for one IST calendar day that has at least one entry."""
+
+    date: date
+    average_severity: float
+    count: int
