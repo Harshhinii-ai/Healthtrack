@@ -358,7 +358,8 @@ refusal of timezone-naive timestamps, and the database CHECK constraints
   the real app against a throwaway database: integration 11/11, chart and cards
   11/11, edge cases 17/17 (backend down + retry, slow network + double click, long
   and HTML-looking text, real 500), keyboard-only 7/7.
-- A **[manual test checklist](#manual-test-checklist)** is at the end of this README.
+- **[Manual test checklist](#manual-test-checklist)** (end of this README): completed by hand
+  on 28 Nov 2026, 22 of 23 passed, 1 skipped, 0 failed.
 
 ### Fresh-clone check
 The repository was cloned into an empty folder and set up using only the commands
@@ -372,8 +373,8 @@ vulnerabilities.
 | **MUST 1**: data model (patient ID, description, severity 1–10, timestamp) | `backend/app/models.py` | Tests 9, 15; `test_database_check_constraints_reject_invalid_rows` | ✅ Done |
 | **MUST 2**: submit API with validation | `schemas.py`, `routers/symptoms.py`, `errors.py` | Tests 1–8, 14; curl examples above | ✅ Done |
 | **MUST 3**: history sorted by timestamp | `crud.list_symptoms`, `routers/symptoms.py` | Tests 9–13 | ✅ Done |
-| **SHOULD 4**: frontend form and table (newest at bottom) | `frontend/src/components/*`, `App.jsx` | Browser integration suite 11/11; manual checklist | ✅ Done |
-| **SHOULD 5**: frontend error handling | `services/api.js`, `SymptomForm.jsx`, `SymptomTable.jsx`, `SeverityChart.jsx` | Browser edge-case suite 17/17; manual checklist | ✅ Done |
+| **SHOULD 4**: frontend form and table (newest at bottom) | `frontend/src/components/*`, `App.jsx` | Browser integration suite 11/11; manual checklist (all passed) | ✅ Done |
+| **SHOULD 5**: frontend error handling | `services/api.js`, `SymptomForm.jsx`, `SymptomTable.jsx`, `SeverityChart.jsx` | Browser edge-case suite 17/17; manual checklist (all passed, #16 automated only) | ✅ Done |
 | **COULD 6**: 30-day severity trend chart | `crud.get_trend`, `SeverityChart.jsx` | Tests 16–18 + IST tests; browser chart suite 11/11 | ✅ Done |
 | Deliverable: README (setup, decisions, AI usage) | this file | n/a | ✅ Done |
 | Deliverable: narrated demo video | n/a | n/a | ⏳ To be recorded |
@@ -470,14 +471,22 @@ and an absolute database path.
 
 **What I reviewed, tested and changed myself**
 
-> ✍️ *To be completed by me before submission, listing only what I actually did
-> (e.g. ran `pytest -v`, worked through the manual checklist, read and explained
-> each file, changed X).*
+- Installed Python 3.15 and Node.js myself and confirmed the versions.
+- Ran the backend (`uvicorn`) and frontend (`npm run dev`) myself in VS Code
+  terminals, including stopping and restarting the backend for the failure tests.
+- Worked through the [manual test checklist](#manual-test-checklist) by hand in
+  Chrome on 28 Nov 2026: **22 of 23 checks passed, 1 skipped** (#16, which needs a
+  deliberately broken database and is covered by an automated check), **0 failed**.
+  This included validation messages, saving and ordering, persistence after
+  refresh, per-patient separation, custom patient IDs, the chart and tooltip,
+  server-down handling and retry, double-click protection, long text, HTML-looking
+  text, keyboard-only use (including changing patient with the keyboard, which
+  could not be automated on macOS), phone-width layout and the disclaimers.
+- Decided to keep my local AI-assistant instruction file out of the public repository.
 
 **Still unverified**
-- The manual checklist has not yet been completed by a person.
-- Changing the patient dropdown with the keyboard (macOS native menu) and
-  screen-reader use were not tested automatically.
+- Screen-reader use (e.g. VoiceOver) has not been tested.
+- Browsers other than Chrome on macOS have not been tested by hand.
 
 ## Manual test checklist
 
@@ -485,31 +494,32 @@ Run the backend and frontend (see [Setup and run](#setup-and-run)), open
 **http://localhost:5173**, and work through each row. All data is fictional.
 
 "Automated" shows what a headless-Chrome script verified during development
-(scripts were run ad hoc and are not part of this repo). "Manual" is for a
-person to tick after trying it by hand.
+(scripts were run ad hoc and are not part of this repo). "Manual" shows what I
+checked by hand in Chrome on macOS on 28 Nov 2026: **22 of 23 passed, 1 skipped,
+0 failed**.
 
 | # | Area | Steps | Expected result | Automated | Manual |
 |---|---|---|---|---|---|
-| 1 | Load | Open the app with P-1001 and no data | "No symptoms logged yet…", empty chart message, cards show 0 / – / – | ✅ | ☐ |
-| 2 | Validation | Click **Save entry** with an empty description | "Please describe the symptom." Nothing saved | ✅ | ☐ |
-| 3 | Validation | Type only spaces, click Save | Same message as #2 | ☐ (backend test only) | ☐ |
-| 4 | Validation | Type a description, don't pick a severity, click Save | "Please choose a severity from 1 to 10." | ✅ | ☐ |
-| 5 | Submit | Description + severity 4, click Save | "Symptom saved.", form clears, row appears **at the bottom**, cards and chart update | ✅ | ☐ |
-| 6 | Order | Add a second entry | Newest entry is the last row | ✅ | ☐ |
-| 7 | Persistence | Refresh the page | All entries still shown | ✅ | ☐ |
-| 8 | Patients | Switch to P-1002, then back to P-1001 | Each patient sees only their own entries | ✅ | ☐ |
-| 9 | Custom ID | Choose "Other patient ID…", enter `P 2001` (with a space) | "Use 1–64 letters, numbers, hyphens or underscores." | ☐ | ☐ |
-| 10 | Custom ID | Enter `P-2001`, click Load patient | Empty history for P-2001; entries save to P-2001 | ☐ | ☐ |
-| 11 | Chart | Log entries on one day only | One dot + "Only one day logged so far…" | ✅ | ☐ |
-| 12 | Chart | Hover a dot | Tooltip with date, average and number of entries | ☐ | ☐ |
-| 13 | Network failure | Stop the backend (Ctrl+C), then save | "Not saved: Can't reach the server…", typed text kept, button usable | ✅ | ☐ |
-| 14 | Load failure | With the backend stopped, refresh the page | History **and** chart show an error with **Try again** | ✅ | ☐ |
-| 15 | Retry | Start the backend, click **Try again** | Data loads, errors disappear | ✅ | ☐ |
-| 16 | Server error | (Dev only) make the DB read-only and save | "Not saved: The server ran into a problem…", no technical details shown | ✅ | ☐ |
-| 17 | Double submit | Double-click **Save entry** quickly | Exactly one new entry; button shows "Saving…" while busy | ✅ | ☐ |
-| 18 | Long text | Paste a 500-character word | Wraps inside the Symptom column; Severity column stays visible | ✅ | ☐ |
-| 19 | Injection | Save `<b>hello</b>` | Shown literally as text, not bold | ✅ | ☐ |
-| 20 | Keyboard | Use only Tab / Space / arrow keys / Enter to log an entry | Every control reachable with a visible focus outline; arrows change severity; Enter saves | ✅ | ☐ |
-| 21 | Keyboard | Focus the patient selector and change patient with the keyboard | Native menu opens; selecting a patient loads their data | ☐ (not automatable headless on macOS) | ☐ |
-| 22 | Mobile | Narrow the window to phone width (~375px) | Single column, no sideways scrolling, table readable | ✅ | ☐ |
-| 23 | Disclaimer | Look at the chart and footer | "Not a diagnosis" note and footer disclaimer visible | ✅ | ☐ |
+| 1 | Load | Open the app on a patient with no data (e.g. P-1003) | "No symptoms logged yet…", empty chart message, cards show 0 / – / – | ✅ | ✅ 28 Nov 2026 |
+| 2 | Validation | Click **Save entry** with an empty description | "Please describe the symptom." Nothing saved | ✅ | ✅ 28 Nov 2026 |
+| 3 | Validation | Type only spaces, click Save | Same message as #2 | ☐ (backend test only) | ✅ 28 Nov 2026 |
+| 4 | Validation | Type a description, don't pick a severity, click Save | "Please choose a severity from 1 to 10." | ✅ | ✅ 28 Nov 2026 |
+| 5 | Submit | Description + severity 4, click Save | "Symptom saved.", form clears, row appears **at the bottom**, cards and chart update | ✅ | ✅ 28 Nov 2026 |
+| 6 | Order | Add a second entry | Newest entry is the last row | ✅ | ✅ 28 Nov 2026 |
+| 7 | Persistence | Refresh the page | All entries still shown | ✅ | ✅ 28 Nov 2026 |
+| 8 | Patients | Switch to P-1002, then back to P-1001 | Each patient sees only their own entries | ✅ | ✅ 28 Nov 2026 |
+| 9 | Custom ID | Choose "Other patient ID…", enter `P 2001` (with a space) | "Use 1–64 letters, numbers, hyphens or underscores." | ☐ | ✅ 28 Nov 2026 |
+| 10 | Custom ID | Enter `P-2001`, click Load patient | Empty history for P-2001; entries save to P-2001 | ☐ | ✅ 28 Nov 2026 |
+| 11 | Chart | Log entries on one day only | One dot + "Only one day logged so far…" | ✅ | ✅ 28 Nov 2026 |
+| 12 | Chart | Hover a dot | Tooltip with date, average and number of entries | ☐ | ✅ 28 Nov 2026 |
+| 13 | Network failure | Stop the backend (Ctrl+C), then save | "Not saved: Can't reach the server…", typed text kept, button usable | ✅ | ✅ 28 Nov 2026 |
+| 14 | Load failure | With the backend stopped, refresh the page | History **and** chart show an error with **Try again** | ✅ | ✅ 28 Nov 2026 |
+| 15 | Retry | Start the backend, click **Try again** | Data loads, errors disappear | ✅ | ✅ 28 Nov 2026 |
+| 16 | Server error | (Dev only) make the DB read-only and save | "Not saved: The server ran into a problem…", no technical details shown | ✅ | — skipped (needs a deliberately broken DB; covered by the automated check) |
+| 17 | Double submit | Double-click **Save entry** quickly | Exactly one new entry; button shows "Saving…" while busy | ✅ | ✅ 28 Nov 2026 |
+| 18 | Long text | Paste a 500-character word | Wraps inside the Symptom column; Severity column stays visible | ✅ | ✅ 28 Nov 2026 |
+| 19 | Injection | Save `<b>hello</b>` | Shown literally as text, not bold | ✅ | ✅ 28 Nov 2026 |
+| 20 | Keyboard | Use only Tab / Space / arrow keys / Enter to log an entry | Every control reachable with a visible focus outline; arrows change severity; Enter saves | ✅ | ✅ 28 Nov 2026 |
+| 21 | Keyboard | Focus the patient selector and change patient with the keyboard | Native menu opens; selecting a patient loads their data | ☐ (not automatable headless on macOS) | ✅ 28 Nov 2026 |
+| 22 | Mobile | Narrow the window to phone width (~375px) | Single column, no sideways scrolling, table readable | ✅ | ✅ 28 Nov 2026 |
+| 23 | Disclaimer | Look at the chart and footer | "Not a diagnosis" note and footer disclaimer visible | ✅ | ✅ 28 Nov 2026 |
