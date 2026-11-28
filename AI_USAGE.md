@@ -100,6 +100,15 @@ Running log of AI assistance. Merged into the README at the end of the project.
   not committed.
 - **I did:** _(to be filled in by me)_
 
+### Phase 12: Architecture, security and code-quality review
+- **AI did:** reviewed every backend and frontend file; applied 10 fixes (absolute DB
+  path, shared field limits, `errors.py`, `utc_now` moved to `crud.py`, refusing
+  naive datetimes, no `Content-Type` on GET, removed unused export, simpler severity
+  check, named chart colours, new favicon); added 2 tests (45 passing); measured page
+  load requests before/after (4 → 2); reran all browser suites (all passing).
+- **AI suggested:** the security limitations list for the README.
+- **I did:** _(to be filled in by me)_
+
 ## Still unverified
 - Manual checklist (README) has not been worked through by a person yet.
 - Keyboard change of the patient dropdown (macOS native menu); screen-reader use.

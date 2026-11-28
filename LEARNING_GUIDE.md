@@ -592,3 +592,71 @@ frontend built.
 pair (and fixed one failing border), and ran a keyboard-only script that logs an
 entry using Tab, Space, arrow keys and Enter, checking for a visible focus outline
 at every stop. A screen-reader test is still a manual step.
+
+## 12. Architecture, security and code-quality review (Phase 12)
+
+I reviewed every source file as a strict reviewer would, then fixed what I found.
+
+### Final architecture
+```
+Browser (React)                                Server (FastAPI)                  Storage
+┌──────────────────────────────┐   HTTP+JSON   ┌───────────────────────────────┐ ┌──────────┐
+│ App.jsx      (state, loading)│ ────────────▶ │ main.py    app wiring, CORS,  │ │ SQLite   │
+│ components/  (UI only)       │               │            500 + 422 handlers │ │ file     │
+│ services/api.js (ONLY fetch) │ ◀──────────── │ errors.py  friendly messages  │ │          │
+└──────────────────────────────┘               │ routers/   HTTP endpoints     │ │          │
+                                               │ schemas.py validation rules   │ │          │
+                                               │ crud.py    database work      │─▶          │
+                                               │ models.py  table definition   │ │          │
+                                               │ database.py engine, sessions  │ └──────────┘
+                                               └───────────────────────────────┘
+```
+Each file has **one job**. If a reviewer asks "where is X?", there's one obvious answer.
+
+### What the review changed
+| Finding | Why it mattered | Fix |
+|---|---|---|
+| Database path depended on the starting folder | Starting the server from the wrong folder would create a new empty DB, which looks like data loss | Fixed absolute path: `backend/healthtrack.db` |
+| Limits 64/500 repeated in 4 places | Change one and the error messages would lie | One constant each in `models.py`, used everywhere |
+| `main.py` mixed wiring with message wording | Harder to read and change | Messages moved to `errors.py` |
+| `utc_now()` lived far from where it's used | Confusing | Moved into `crud.py` |
+| Timezone-less datetimes were silently guessed | Could store wrong times | Refused with an error |
+| `Content-Type` sent on GET requests | Browser sent an extra CORS "permission" request before every load | Only sent with a body: **4 → 2 requests** per page load (measured) |
+| Unused export, over-complicated check, hard-coded colours, template favicon | Dead code / clarity / polish | Cleaned up |
+
+### Security review: what's protected
+- **SQL injection:** ORM only, values sent separately from the query.
+- **Script injection (XSS):** React renders text as text; tested with `<img onerror=…>`.
+- **Input validation:** strict types, lengths, patterns, unknown fields rejected; the
+  database's CHECK constraints are a second layer.
+- **No information leaks:** 500 errors return a generic message; details only in the
+  server log.
+- **CORS:** only the frontend's origin may call the API from a browser.
+- **Secrets:** no `.env`, `.db` or keys in git.
+
+### Security review: known limitations (must be in the README)
+- **No authentication or authorization.** Filtering by `patient_id` is *not*
+  security: anyone who knows or guesses an ID can read or add that patient's logs.
+- **CORS is not access control.** It only restricts browsers; tools like `curl` can
+  call the API directly.
+- **Patient IDs appear in URLs**, so they show up in server access logs.
+- **No encryption** at rest (plain SQLite file) or in transit (HTTP in development).
+- **No rate limiting** and no audit log of who viewed or changed what.
+- **No duplicate detection on the server** (the frontend blocks double clicks).
+- A production version would need: login, per-patient authorization, HTTPS,
+  encryption at rest, audit logs, rate limiting, data-retention and privacy
+  safeguards. HealthTrack is a demo and is **not** HIPAA-compliant or production-ready.
+
+### Interview Q&A
+**Q: Walk me through your architecture.** React in the browser; `api.js` is the only
+file that talks to the server. FastAPI routers receive requests, Pydantic schemas
+validate them, `crud.py` does the database work through SQLAlchemy, and SQLite
+stores the data. Each layer has one job.
+
+**Q: What would you change for production?** Authentication and per-patient
+authorization first, then HTTPS, encryption at rest, audit logging, rate limiting,
+and PostgreSQL instead of SQLite.
+
+**Q: Did you find anything in your own code review?** Yes. The most serious was that the
+database path depended on which folder the server was started from, which could
+look like data loss. I made it an absolute path and added a test.
