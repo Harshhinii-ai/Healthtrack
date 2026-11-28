@@ -21,5 +21,14 @@ Running log of AI assistance. Merged into the README at the end of the project.
   same way on any machine.
 - **I did:** _(to be filled in by me — e.g. ran `npm run build` myself)_
 
+### Phase 4: Database and data model
+- **AI did:** wrote `database.py` (engine, session, `get_db`) and `models.py`
+  (`SymptomLog` table, CHECK constraints, UTC datetime handling, `utc_now()`),
+  and ran a verification script against a temporary database.
+- **AI suggested:** a database-level CHECK on blank descriptions (in addition to the
+  required severity CHECK), and a `UTCDateTime` type so SQLite returns
+  timezone-aware times.
+- **I did:** _(to be filled in by me)_
+
 ## Still unverified
 - Nothing yet.
