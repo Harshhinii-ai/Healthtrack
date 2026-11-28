@@ -1,4 +1,5 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -11,7 +12,9 @@ from .routers import symptoms
 
 logger = logging.getLogger("healthtrack")
 
-FRONTEND_ORIGIN = "http://localhost:5173"
+# The only website allowed to call this API from a browser. Configurable so a
+# deployed frontend (or a second local copy) can be allowed without code changes.
+FRONTEND_ORIGIN = os.environ.get("HEALTHTRACK_FRONTEND_ORIGIN", "http://localhost:5173")
 
 
 @asynccontextmanager
