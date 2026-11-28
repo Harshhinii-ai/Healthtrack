@@ -68,6 +68,16 @@ Running log of AI assistance. Merged into the README at the end of the project.
   updates out of the effect after the linter flagged it.
 - **I did:** _(to be filled in by me)_
 
+### Phase 9: Trend chart and summary cards
+- **AI did:** wrote `get_trend` (IST grouping), `TrendPoint`, the `/trend` route and
+  10 new trend tests; `SeverityChart`, `SummaryCards`, `getTrend`, App wiring and
+  styles. Ran the backend suite (38 passed), a deliberate-break check (UTC grouping →
+  2 failures), and a headless-Chrome check (11/11) on a throwaway database.
+- **AI suggested:** grouping in Python with a fixed +05:30 offset; a fixed 30-day
+  x-axis with weekly labels; straight lines instead of curves; computing cards from
+  the loaded history; a configurable CORS origin (`HEALTHTRACK_FRONTEND_ORIGIN`).
+- **AI found and fixed:** the phone layout broke words mid-word in the history table.
+- **I did:** _(to be filled in by me)_
+
 ## Still unverified
-- Required tests 16–18 (trend) — the trend endpoint is built in Phase 9.
 - Keyboard-only navigation has not been tested by a person yet.

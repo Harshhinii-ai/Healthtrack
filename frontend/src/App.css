@@ -111,13 +111,28 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .retry { margin-top: var(--space-2); }
 .field-error { color: var(--danger); width: 100%; }
 
+.summary-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.summary-card { padding: var(--space-4) var(--space-5); }
+.summary-label { font-weight: 600; color: var(--text-muted); }
+.summary-scope { font-weight: 400; }
+.summary-value { font-size: 2rem; font-weight: 700; color: var(--teal-dark); line-height: 1.2; margin-top: var(--space-1); }
+.summary-unit { font-size: 1rem; font-weight: 600; color: var(--text-muted); }
+
+/* ---------- Chart ---------- */
+.chart-box { width: 100%; height: 260px; }
+.chart-note { color: var(--text-muted); font-size: 0.9rem; margin-top: var(--space-3); }
+.chart-tooltip {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: var(--space-2) var(--space-3); font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
 /* ---------- Table ---------- */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
 .nowrap { white-space: nowrap; }
-.description { overflow-wrap: anywhere; }
+.description { overflow-wrap: break-word; }  /* only breaks very long unbroken text */
 
 .badge { display: inline-block; min-width: 2.2em; text-align: center; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
 .badge-low { background: var(--sev-low-bg); color: var(--sev-low-text); }
@@ -135,4 +150,7 @@ th { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
   .app-main { padding: var(--space-4); gap: var(--space-4); }
   .card { padding: var(--space-4); }
   .severity-options { grid-template-columns: repeat(5, 1fr); }
+  .summary-cards { grid-template-columns: 1fr; }
+  .nowrap { white-space: normal; }  /* let the date wrap so the table fits a phone */
+  th, td { padding: 8px 6px; }
 }

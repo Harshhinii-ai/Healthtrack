@@ -414,3 +414,82 @@ again whenever the patient changes or a refresh is requested.
 
 **Q: How do you stop double submissions?** The Save button is disabled while a
 request is in flight, and the submit handler returns early if one is already running.
+
+## 9. Trend chart and summary cards (Phase 9)
+
+**Files:** backend `crud.py` (`get_trend`), `schemas.py` (`TrendPoint`),
+`routers/symptoms.py`; frontend `components/SeverityChart.jsx`,
+`components/SummaryCards.jsx`, `services/api.js` (`getTrend`), `App.jsx`
+
+### Key terms
+- **Aggregation:** combining many rows into a summary, e.g. "average severity per
+  day". Like a teacher turning a stack of test papers into a class average.
+- **Time zone vs UTC:** we *store* in UTC (one reference clock) but *group* by the
+  patient's calendar day in **IST (UTC+05:30)**.
+- **Recharts:** a React library that draws charts from a list of data points.
+- **Derived data:** values worked out from data we already have instead of stored
+  or fetched separately, like the summary cards, calculated from the history list.
+
+### The trend endpoint: `GET /api/patients/{id}/trend?days=30`
+Returns e.g. `[{"date": "2026-11-27", "average_severity": 4.33, "count": 3}, ...]`
+
+How `get_trend` works, step by step:
+1. Work out **today in IST** from the server clock.
+2. The window is the last 30 **IST calendar days, including today**: from 00:00 IST
+   29 days ago up to (not including) 00:00 IST tomorrow.
+3. Ask the database (via the ORM) for this patient's entries inside the window.
+4. Convert each UTC timestamp to IST and group by its IST date.
+5. For each day: average = sum ÷ count, rounded to 2 decimals.
+6. Return the days sorted oldest → newest. **Days with no entries are left out,
+   never shown as 0**, because 0 would wrongly look like "no symptoms".
+
+**Why the IST rule matters (the example to give in the interview):**
+an entry at 00:30 IST on 21 Nov is stored as 19:00 UTC on **20 Nov**. Grouping by
+UTC would put it on the wrong day. A test checks exactly this.
+
+**Why a fixed `+05:30` offset instead of a timezone database?** India has no
+daylight saving, so IST is always exactly UTC+05:30. A fixed offset is exact and
+needs no extra package.
+
+**Why group in Python instead of SQL?** SQLite has no proper timezone support, and
+the data is small (at most 30 days for one patient). Python makes the IST rule
+easy to read and test.
+
+### The frontend
+- **Summary cards:** Total logs (all time), Average severity (all time), Latest
+  severity. Calculated from the history the page already loaded, so no extra request.
+- **Chart:** the x-axis always spans the full 30 days with weekly labels, so gaps
+  between logged days show as real gaps in time. The y-axis is fixed 1–10, so a
+  change from 3 to 4 doesn't look dramatic. Straight lines between points (not
+  smooth curves, which would suggest values on days with no data).
+- **States:** loading, error, empty ("No entries in the last 30 days"), single point
+  ("Log on more days to see a trend line").
+- **Updates after each submit:** the same refresh that reloads the history also
+  reloads the trend (`Promise.allSettled` fetches both; if one fails, the other
+  still shows).
+- **Disclaimer** under the chart: for discussion with a doctor, not a diagnosis.
+
+### How it was verified (real results)
+- Backend: 38 tests passed, including required tests 16–18 (daily average, 30-day
+  window, empty trend) plus the IST midnight boundary, omitted gaps, the `days`
+  parameter and invalid `days` values. Temporarily grouping by UTC instead of IST
+  made 2 tests fail, proving they check the timezone rule.
+- Browser (headless Chrome, throwaway database, 11/11 checks): card values, 4
+  day-points for 5 entries, Y axis 1–10, disclaimer, cards and chart update after
+  submit, single-point note, empty state, no sideways scrolling at 375px width.
+
+### Interview Q&A
+**Q: Why are days with no entries omitted instead of shown as 0?** Severity 0
+doesn't exist on our 1–10 scale, and "no entry" means "not logged", not "no
+symptoms". Showing 0 would mislead a doctor.
+
+**Q: An entry is logged at 00:30 IST. Which day does it count for?** The IST day, even
+though in UTC it's still the previous day. We store UTC and convert to IST only
+for grouping and display.
+
+**Q: Why is the y-axis fixed at 1–10?** If it auto-scaled, a change from 4 to 5
+could fill the whole chart and look alarming. A fixed scale shows changes in
+proportion.
+
+**Q: Why compute the summary cards in the browser?** The page already has the full
+history, so it's one less request and the numbers always match the table.

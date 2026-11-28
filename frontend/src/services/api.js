@@ -40,6 +40,10 @@ export function getSymptoms(patientId) {
   return request(`/api/patients/${encodeURIComponent(patientId)}/symptoms`)
 }
 
+export function getTrend(patientId, days) {
+  return request(`/api/patients/${encodeURIComponent(patientId)}/trend?days=${days}`)
+}
+
 export function createSymptom({ patientId, description, severity }) {
   return request('/api/symptoms', {
     method: 'POST',
