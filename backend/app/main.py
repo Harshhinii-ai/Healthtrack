@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .database import init_db
 from .routers import symptoms
@@ -24,6 +25,25 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="HealthTrack API", version="1.0.0", lifespan=lifespan)
+
+
+# Registered BEFORE CORS on purpose. Middleware added later wraps the earlier
+# ones, so CORS sits outside this handler and still adds its header to our 500
+# response. (FastAPI's built-in catch-all runs outside CORS, which made the
+# browser hide real server errors behind a generic network failure.)
+@app.middleware("http")
+async def catch_unexpected_errors(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        # Full details go to the server log; the client only gets a generic
+        # message, so file paths, SQL and stack traces never leak.
+        logger.exception("Unexpected error on %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Something went wrong on our side. Please try again."},
+        )
+
 
 # CORS: browsers block a page on one address (localhost:5173) from calling an API
 # on another (localhost:8000) unless the API explicitly allows it.
@@ -54,7 +74,9 @@ def _friendly_message(error: dict) -> str:
     if kind in ("model_attributes_type", "dict_type"):
         return "Request body must be a JSON object."
     if kind == "missing":
-        return f"{field} is required."
+        return "Request body is required." if field == "request" else f"{field} is required."
+    if kind == "string_type":
+        return f"{field} must be text."
     if kind == "extra_forbidden":
         return f"{field} is not an accepted field."
     if field == "severity":
@@ -83,12 +105,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     return JSONResponse(status_code=422, content={"error": details[0]["message"], "details": details})
 
 
-@app.exception_handler(Exception)
-async def unexpected_error_handler(request: Request, exc: Exception):
-    # Full details go to the server log; the client only gets a generic message,
-    # so internal information (file paths, SQL, stack traces) never leaks.
-    logger.exception("Unexpected error on %s %s", request.method, request.url.path)
-    return JSONResponse(
-        status_code=500,
-        content={"error": "Something went wrong on our side. Please try again."},
-    )
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    # Same {"error": ...} shape as every other error (e.g. 404 Not Found, 405).
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.detail}, headers=exc.headers)

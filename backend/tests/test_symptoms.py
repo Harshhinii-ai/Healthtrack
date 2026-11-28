@@ -115,6 +115,28 @@ def test_description_over_500_characters_is_rejected(client):
     assert submit(client, description="x" * 501).status_code == 422
 
 
+def test_missing_body_is_rejected_with_readable_message(client):
+    res = client.post("/api/symptoms")
+
+    assert res.status_code == 422
+    assert res.json()["error"] == "Request body is required."
+
+
+@pytest.mark.parametrize("field", ["patient_id", "description"])
+def test_non_text_fields_are_rejected(client, field):
+    res = submit(client, **{field: None})
+
+    assert res.status_code == 422
+    assert res.json()["error"] == f"{field} must be text."
+
+
+def test_unknown_route_uses_same_error_shape(client):
+    res = client.get("/api/does-not-exist")
+
+    assert res.status_code == 404
+    assert res.json() == {"error": "Not Found"}
+
+
 def test_malformed_json_is_rejected(client):
     res = client.post(
         "/api/symptoms", content="{not json", headers={"Content-Type": "application/json"}
@@ -155,6 +177,21 @@ def test_unexpected_error_returns_generic_message(client, monkeypatch):
     assert res.status_code == 500
     assert res.json() == {"error": "Something went wrong on our side. Please try again."}
     assert "secret" not in res.text
+
+
+def test_server_error_response_still_has_cors_header(client, monkeypatch):
+    # Without the CORS header the browser hides the 500 from our frontend and
+    # reports a generic network failure instead of "the server had a problem".
+    def broken(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(crud, "create_symptom", broken)
+    safe_client = TestClient(app, raise_server_exceptions=False)
+
+    res = safe_client.post("/api/symptoms", json=VALID, headers={"Origin": "http://localhost:5173"})
+
+    assert res.status_code == 500
+    assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
 
 # ---------------------------------------------------------------- history
