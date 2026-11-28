@@ -50,5 +50,15 @@ Running log of AI assistance. Merged into the README at the end of the project.
   warning was blocked by Claude Code's permission system; kept the pinned `httpx`.
 - **I did:** _(to be filled in by me)_
 
+### Phase 7: React frontend
+- **AI did:** wrote `PatientSelector`, `SymptomForm`, `SymptomTable`, `App.jsx`
+  and `App.css`; ran `npm run build` and `npm run lint` (both passed); checked
+  desktop and 375px mobile screenshots with headless Chrome.
+- **AI suggested:** severity as 10 radio buttons with no default; timestamps
+  displayed in IST; footer medical disclaimer.
+- **I did:** _(to be filled in by me)_
+
 ## Still unverified
 - Required tests 16–18 (trend) — the trend endpoint is built in Phase 9.
+- Frontend interactions (typing, choosing severity, submitting, keyboard-only use)
+  were not clicked through by the AI; only build, lint and screenshots were checked.

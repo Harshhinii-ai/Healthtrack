@@ -268,3 +268,68 @@ a fake one that I move forward by hand. Tests are fast and always give the same 
 
 **Q: How do you know your tests aren't just passing by accident?** I broke the
 strict-integer rule on purpose and watched the right tests fail.
+
+## 7. React frontend (Phase 7)
+
+**Files:** `frontend/src/App.jsx`, `App.css`, `components/PatientSelector.jsx`,
+`components/SymptomForm.jsx`, `components/SymptomTable.jsx`
+
+### Key terms
+- **React:** a JavaScript library for building screens out of reusable pieces.
+- **Component:** one piece of the screen, written as a function that returns what
+  to show (JSX). Like LEGO bricks: `PatientSelector`, `SymptomForm` and
+  `SymptomTable` are bricks; `App` snaps them together.
+- **JSX:** HTML-like code inside JavaScript, e.g. `<h1>HealthTrack</h1>`. React
+  turns it into real page elements. Text in JSX is automatically **escaped**, so a
+  description like `<script>` is shown as text, never run. That's why we never use
+  `dangerouslySetInnerHTML`.
+- **Props:** inputs passed *into* a component from its parent, like arguments to
+  a function. `<SymptomTable logs={logs} />` hands the table the list to show.
+- **State (`useState`):** a component's memory. When state changes, React redraws
+  the parts of the screen that use it. E.g. `const [severity, setSeverity] =
+  useState(null)`: `severity` is the current value, `setSeverity` changes it.
+- **Controlled input:** an input whose value comes from state (`value={description}`)
+  and updates state on every keystroke (`onChange`). React is always the single
+  source of truth for what's typed.
+- **Event handler:** a function that runs when the user does something, e.g.
+  `onSubmit={handleSubmit}`. `event.preventDefault()` stops the browser's default
+  behaviour of reloading the page on form submit.
+
+### How the pieces connect
+```
+App  (state: patientId, logs)
+├── PatientSelector  ← props: patientId, onChange   → tells App which patient
+├── SymptomForm      ← props: onSubmit              → hands App a new entry
+└── SymptomTable     ← props: logs                  → just displays
+```
+Data flows **down** through props; events flow **up** through callback functions
+(`onChange`, `onSubmit`). Only `App` owns the shared data.
+
+### Decisions I can explain
+- **Severity as 10 radio buttons**, not a free text box: the user *can't* type an
+  invalid value like 15 or "abc", and radio buttons work with the keyboard (Tab to
+  the group, arrow keys to choose) and screen readers. It's wrapped in a
+  `<fieldset>` with a `<legend>` so screen readers announce "Severity".
+- **No default severity** (starts empty): forces a conscious choice instead of
+  silently logging a 5.
+- **Form only clears on success:** if saving fails, the patient's typed text stays.
+- **Button disabled while saving** (`submitting` state): prevents double-clicks
+  creating duplicate entries.
+- **Times shown in IST** with the column header saying so, matching how the trend
+  chart groups days.
+- **Accessibility:** every input has a `<label>`; a visible blue focus outline for
+  keyboard users; errors use `role="alert"` so screen readers announce them; colour
+  contrast meets WCAG AA (e.g. muted text #4a5a63 on white ≈ 7:1).
+- **Medical disclaimer** in the footer: the app tracks, it does not diagnose.
+
+### Interview Q&A
+**Q: What's the difference between props and state?** Props are given to a
+component by its parent (read-only for the child). State is the component's own
+memory that it can change. Changing either makes React redraw.
+
+**Q: Why is the patient list in App and not in SymptomTable?** Both the form (adds
+entries) and the table (shows them) need it. Shared data lives in the closest
+common parent. This is called "lifting state up".
+
+**Q: How do you prevent XSS (script injection) in the table?** React escapes text
+in JSX automatically, so user text is displayed, never executed.
