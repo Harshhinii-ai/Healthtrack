@@ -147,6 +147,13 @@ healthtrack/
 - **Node.js 20.19+ or 22.12+** (required by Vite 8; tested with Node 26.13.1, npm 11.20.0)
 - git
 
+### 0. Get the code
+```bash
+git clone https://github.com/Harshhinii-ai/Healthtrack.git
+cd Healthtrack
+```
+Run the commands below from this `Healthtrack` folder.
+
 ### 1. Backend (terminal 1)
 ```bash
 cd backend
