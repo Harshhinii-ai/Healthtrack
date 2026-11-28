@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 const MAX_DESCRIPTION = 500
 const SEVERITIES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -11,10 +11,14 @@ function SymptomForm({ onSubmit }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  // A ref changes instantly, unlike state, which only updates on the next render.
+  // Two very fast clicks can both run before React re-renders and disables the
+  // button, so the ref is what actually blocks the second submit.
+  const inFlight = useRef(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (submitting) return // guards against a double click sending twice
+    if (inFlight.current) return
     setSuccess('')
 
     const trimmed = description.trim()
@@ -28,6 +32,7 @@ function SymptomForm({ onSubmit }) {
     }
 
     setError('')
+    inFlight.current = true
     setSubmitting(true)
     try {
       await onSubmit({ description: trimmed, severity })
@@ -39,6 +44,7 @@ function SymptomForm({ onSubmit }) {
     } catch (submitError) {
       setError(`Not saved: ${submitError.message}`)
     } finally {
+      inFlight.current = false
       setSubmitting(false)
     }
   }

@@ -83,7 +83,13 @@ function App() {
 
         <div className="grid-two">
           <SymptomForm key={patientId} onSubmit={handleSubmit} />
-          <SeverityChart points={trend} days={TREND_DAYS} loading={loading} error={trendError} />
+          <SeverityChart
+            points={trend}
+            days={TREND_DAYS}
+            loading={loading}
+            error={trendError}
+            onRetry={reloadData}
+          />
         </div>
 
         <SymptomTable

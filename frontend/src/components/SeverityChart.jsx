@@ -22,7 +22,7 @@ function ChartTooltip({ active, payload }) {
   )
 }
 
-function SeverityChart({ points, days, loading, error }) {
+function SeverityChart({ points, days, loading, error, onRetry }) {
   const data = points.map((p) => ({ ...p, x: toAxisValue(p.date) }))
   // A fixed 30-day x-axis, so gaps between logged days are shown as real gaps in time.
   const end = toAxisValue(todayInIst())
@@ -33,7 +33,12 @@ function SeverityChart({ points, days, loading, error }) {
 
   let body
   if (error) {
-    body = <p className="form-message error" role="alert">Couldn't load the trend. {error}</p>
+    body = (
+      <div className="form-message error" role="alert">
+        <p>Couldn't load the trend. {error}</p>
+        <button type="button" className="btn btn-secondary retry" onClick={onRetry}>Try again</button>
+      </div>
+    )
   } else if (data.length === 0) {
     body = (
       <p className="empty-state" role="status">

@@ -128,7 +128,11 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 
 /* ---------- Table ---------- */
 .table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
+/* Fixed layout: column widths come from the header, so a very long word can't
+   push the Severity column out of view; the Symptom column wraps it instead. */
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.col-when { width: 210px; }
+.col-severity { width: 90px; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
 .nowrap { white-space: nowrap; }
@@ -152,5 +156,7 @@ th { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
   .severity-options { grid-template-columns: repeat(5, 1fr); }
   .summary-cards { grid-template-columns: 1fr; }
   .nowrap { white-space: normal; }  /* let the date wrap so the table fits a phone */
+  .col-when { width: 105px; }
+  .col-severity { width: 76px; }
   th, td { padding: 8px 6px; }
 }

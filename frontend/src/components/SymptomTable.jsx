@@ -42,9 +42,9 @@ function SymptomTable({ logs, loading, error, onRetry }) {
             <caption className="visually-hidden">Symptom history, oldest first</caption>
             <thead>
               <tr>
-                <th scope="col">Date &amp; time (IST)</th>
+                <th scope="col" className="col-when">Date &amp; time (IST)</th>
                 <th scope="col">Symptom</th>
-                <th scope="col">Severity</th>
+                <th scope="col" className="col-severity">Severity</th>
               </tr>
             </thead>
             <tbody>

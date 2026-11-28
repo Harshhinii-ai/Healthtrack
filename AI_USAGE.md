@@ -79,5 +79,16 @@ Running log of AI assistance. Merged into the README at the end of the project.
 - **AI found and fixed:** the phone layout broke words mid-word in the history table.
 - **I did:** _(to be filled in by me)_
 
+### Phase 10: Error handling and edge cases
+- **AI did:** wrote a failing test proving 500 responses lacked the CORS header, then
+  fixed it with error-catching middleware inside CORS; improved messages and unified
+  the error shape; probed ~16 backend edge cases; wrote and ran a 17-check
+  headless-Chrome edge-case script (backend down + retry, slow network + double
+  click, long text, HTML text, real 500 via a read-only database).
+- **AI found and fixed:** 500s shown as network errors; double click saving twice
+  (fixed with `useRef`); a 500-character word hiding the Severity column (fixed
+  table layout); no retry on chart errors.
+- **I did:** _(to be filled in by me)_
+
 ## Still unverified
 - Keyboard-only navigation has not been tested by a person yet.

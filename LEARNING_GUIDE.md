@@ -493,3 +493,59 @@ proportion.
 
 **Q: Why compute the summary cards in the browser?** The page already has the full
 history, so it's one less request and the numbers always match the table.
+
+## 10. Error handling and edge cases (Phase 10)
+
+The goal of this phase was to **try to break the app on purpose** and fix what broke.
+
+### Bugs found and fixed
+| Bug | What the user would have seen | Root cause | Fix |
+|---|---|---|---|
+| **Server errors looked like network errors** | "Can't reach the server" when the server had actually crashed | FastAPI's catch-all error handler runs *outside* the CORS layer, so the 500 response had no CORS header and the browser hid it from our code | Catch errors in our own middleware registered *before* CORS, so CORS wraps it and adds the header |
+| **Double click saved twice** | Two identical entries | `submitting` is React **state**, which only updates on the next render. Two fast clicks both ran before React disabled the button | A **ref** (`useRef`) that changes instantly blocks the second submit |
+| **Long word hid the Severity column** | A 500-letter word pushed Severity out of view | Tables size columns to fit their content by default | `table-layout: fixed` with set widths for Date and Severity; the Symptom column wraps |
+| **Chart error had no retry** | Stuck if only the trend failed | Only the table had a "Try again" button | Retry button on the chart too |
+| Awkward messages | "request is required.", "Input should be a valid string" | Pydantic's default wording | Friendly wording: "Request body is required.", "patient_id must be text." |
+| Inconsistent 404/405 shape | `{"detail": ...}` vs `{"error": ...}` | FastAPI default | One handler returns `{"error": ...}` for all HTTP errors |
+
+### Key terms
+- **Middleware:** code that wraps *every* request, like security at a building
+  entrance that every visitor passes through. CORS is middleware; so is our error
+  catcher. **Order matters:** the one added last is the outermost layer.
+- **State vs ref:** both are a component's memory. Changing **state** redraws the
+  screen (on the next render); a **ref** changes immediately and doesn't redraw.
+  Use a ref for "is something already in progress?" guards.
+- **Edge case:** an unusual input or situation at the limits, e.g. a 500-character
+  word, a double click, the server crashing, or the network being slow.
+
+### Every case from the checklist, verified
+Browser checks (headless Chrome, throwaway database), all 17 passing:
+- Backend down when the page loads: history *and* chart show readable errors, each
+  with "Try again"; retry works once the backend is back.
+- Slow network (1.5 s delay): button disabled and shows "Saving…"; a double click
+  creates exactly one entry.
+- 500-character word: page doesn't overflow and Severity stays visible on desktop
+  and phone.
+- HTML-looking text (`<img onerror=...>`): shown as plain text, nothing executed.
+- Real server error (database made read-only): "The server ran into a problem",
+  typed text kept, no internal details shown, real cause written to the server log.
+
+Backend probes: no body, text/plain body, `null` body, exactly 500 characters,
+500 emoji, Hindi/Telugu text, 64/65-character patient IDs, `null` fields, huge
+integers, `5.0`, a SQL-injection-looking patient ID, wrong HTTP method, unknown URL.
+All handled. Backend tests: 43 passing.
+
+### Interview Q&A
+**Q: What was the hardest bug you found?** Server errors showed up as "can't reach the
+server". The 500 response had no CORS header because FastAPI's catch-all handler
+runs outside the CORS middleware, so the browser blocked our code from reading
+it. I wrote a failing test, moved error handling into middleware inside CORS, and
+the test passed.
+
+**Q: Isn't disabling the button enough to stop double submits?** Not quite. Disabling
+depends on React re-rendering, and two very fast clicks can both get in first. A
+ref is updated immediately, so it reliably blocks the second one. The backend has
+no duplicate detection; a production app might add an idempotency key.
+
+**Q: How do you protect against script injection?** React renders text as text. I
+tested it by saving `<img src=x onerror=...>`: it displays literally and nothing runs.
