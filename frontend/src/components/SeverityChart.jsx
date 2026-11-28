@@ -1,6 +1,8 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+// Recharts needs real colour values, not CSS variables. Keep in sync with App.css.
+const COLORS = { grid: '#dde3e6', axisText: '#4a5a63', line: '#0f766e' } // --border, --text-muted, --teal
 const SEVERITY_TICKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 // The API's dates are IST calendar dates like "2026-11-21". We place each at
@@ -51,7 +53,7 @@ function SeverityChart({ points, days, loading, error, onRetry }) {
         <div className="chart-box">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
-              <CartesianGrid stroke="#dde3e6" strokeDasharray="3 3" />
+              <CartesianGrid stroke={COLORS.grid} strokeDasharray="3 3" />
               <XAxis
                 dataKey="x"
                 type="number"
@@ -59,21 +61,21 @@ function SeverityChart({ points, days, loading, error, onRetry }) {
                 domain={[start, end]}
                 tickFormatter={(value) => dayLabel.format(value)}
                 ticks={xTicks}
-                tick={{ fill: '#4a5a63', fontSize: 12 }}
+                tick={{ fill: COLORS.axisText, fontSize: 12 }}
               />
               <YAxis
                 domain={[1, 10]}
                 ticks={SEVERITY_TICKS}
                 allowDecimals={false}
-                tick={{ fill: '#4a5a63', fontSize: 12 }}
+                tick={{ fill: COLORS.axisText, fontSize: 12 }}
               />
               <Tooltip content={<ChartTooltip />} />
               <Line
                 type="linear"
                 dataKey="average_severity"
-                stroke="#0f766e"
+                stroke={COLORS.line}
                 strokeWidth={2.5}
-                dot={{ r: 4, fill: '#0f766e' }}
+                dot={{ r: 4, fill: COLORS.line }}
                 activeDot={{ r: 6 }}
                 isAnimationActive={false}
               />

@@ -4,14 +4,17 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 const TIMEOUT_MS = 10000
 
-export class ApiError extends Error {}
+class ApiError extends Error {}
 
 async function request(path, options = {}) {
   let response
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...options,
-      headers: { 'Content-Type': 'application/json' },
+      // Only requests with a body need this header. Sending it on GET would make
+      // the browser ask the API for CORS permission (an extra OPTIONS request)
+      // before every single load.
+      headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
       // Give up if the server doesn't answer in time, instead of waiting forever.
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })

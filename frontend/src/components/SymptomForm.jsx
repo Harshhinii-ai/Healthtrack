@@ -26,7 +26,7 @@ function SymptomForm({ onSubmit }) {
       setError('Please describe the symptom.')
       return
     }
-    if (!Number.isInteger(severity) || severity < 1 || severity > 10) {
+    if (severity === null) { // only the 1–10 radio buttons can set it
       setError('Please choose a severity from 1 to 10.')
       return
     }
