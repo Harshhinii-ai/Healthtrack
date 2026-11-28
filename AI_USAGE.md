@@ -40,5 +40,15 @@ Running log of AI assistance. Merged into the README at the end of the project.
   position); positions are now ignored.
 - **I did:** _(to be filled in by me)_
 
+### Phase 6: Automated tests
+- **AI did:** wrote `conftest.py` (temporary database per test, `get_db`
+  override, fake clock) and `test_symptoms.py` (28 cases covering required tests
+  1–15 plus extras); moved the server timestamp into `crud.py` so the clock can be
+  faked; ran the suite (28 passed) and a deliberate-break check (3 failed as
+  expected, then restored).
+- **AI tried, blocked:** installing `httpx2` to silence a Starlette deprecation
+  warning was blocked by Claude Code's permission system; kept the pinned `httpx`.
+- **I did:** _(to be filled in by me)_
+
 ## Still unverified
-- Nothing yet.
+- Required tests 16–18 (trend) — the trend endpoint is built in Phase 9.

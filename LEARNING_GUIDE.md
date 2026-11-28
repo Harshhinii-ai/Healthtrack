@@ -213,3 +213,58 @@ a normal state, not an error. The frontend can just show "No symptoms logged yet
 **Q: Is filtering by patient_id secure?** No. It isn't authentication. Anyone who
 knows an ID could read that patient's logs. A real product needs login and checks
 that the user may see that patient's data.
+
+## 6. Automated tests (Phase 6)
+
+**Files:** `backend/tests/conftest.py` (setup), `backend/tests/test_symptoms.py` (tests)
+**Run:** `cd backend && source .venv/bin/activate && pytest -v`
+
+### Key terms
+- **Automated test:** a small program that uses my app and checks the answer, e.g.
+  "send severity 11 → expect 422". It re-checks everything in under a second, every
+  time I change code.
+- **pytest:** the Python tool that finds functions named `test_...` and runs them.
+- **assert:** "this must be true, otherwise fail the test".
+- **Fixture:** reusable setup that pytest hands to a test automatically, e.g. a
+  fresh `client` connected to an empty database. Defined in `conftest.py`.
+- **TestClient:** a pretend browser that sends requests to the app without starting
+  a real server.
+- **Dependency override:** the app normally gets its database from `get_db()`. In
+  tests I swap that for a version that uses a **temporary database file**, so tests
+  never touch real data and each test starts empty.
+- **Monkeypatch:** temporarily replace a function during one test. I replace the
+  server clock (`crud.utc_now`) so time moves exactly one hour per entry, with no
+  `sleep()` and no flaky timing.
+- **Parametrize:** run the same test with several inputs, e.g. severity `"5"`,
+  `5.5` and `true`, each reported separately.
+- **Unit vs integration test:** a unit test checks one small piece alone; an
+  integration test checks pieces working together. Most of mine are integration
+  tests: request → validation → database → response.
+
+### What is tested (28 test cases, all passing)
+Required 1–15: valid create (201), empty / whitespace description, severity 0 and
+11, wrong types (`"5"`, `5.5`, `true`), each missing field, empty patient ID, 5 logs
+with unique timestamps, filtering by patient, excluding other patients, ascending
+order (with a same-timestamp tie-break), empty history `[]`, rejected entries not
+saved, persistence across a fresh database connection.
+Extra: severity boundaries 1 and 10 accepted, client-sent timestamp rejected,
+501-character description rejected, broken JSON, malformed patient ID in the URL,
+generic 500 message that leaks no internals, and CORS allowing only the frontend.
+
+Required tests 16–18 (trend) are added with the trend endpoint in Phase 9.
+
+### Proving the tests actually work
+A test that can never fail is useless. I temporarily changed `StrictInt` to a
+plain `int`: 3 tests failed (`"5"` and `true` were accepted and saved). Changing it
+back made all tests pass again.
+
+### Interview Q&A
+**Q: Why a separate test database?** Tests create and check data. Using the real
+database would mix test rows with real ones, and leftovers from one test could
+break another. A fresh temporary file per test makes every test independent.
+
+**Q: How do you test timestamps without waiting?** I replace the server's clock with
+a fake one that I move forward by hand. Tests are fast and always give the same result.
+
+**Q: How do you know your tests aren't just passing by accident?** I broke the
+strict-integer rule on purpose and watched the right tests fail.
