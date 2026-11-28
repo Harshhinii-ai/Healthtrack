@@ -1,0 +1,25 @@
+# AI Usage Log
+
+Running log of AI assistance. Merged into the README at the end of the project.
+
+## Tools used
+- **Claude Code** (Anthropic, model Claude Opus 5.5), running in VS Code.
+
+## Log
+
+### Phase 2: Environment check
+- **AI did:** checked installed tool versions; confirmed that the backend libraries
+  install and import correctly on Python 3.15 (test install in a throwaway folder).
+- **I did:** installed Python 3.15.2 and Node.js v26.13.1 myself using the official
+  installers, and ran the version checks in my own terminal.
+
+### Phase 3: Project setup
+- **AI did:** created the `backend/` and `frontend/` folder structure, the Python
+  virtual environment, pinned `requirements.txt`, ran the Vite React generator,
+  installed Recharts, removed the Vite demo files, and wrote `.gitignore`.
+- **AI suggested:** pinning exact library versions so the project installs the
+  same way on any machine.
+- **I did:** _(to be filled in by me — e.g. ran `npm run build` myself)_
+
+## Still unverified
+- Nothing yet.
