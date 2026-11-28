@@ -1,9 +1,14 @@
 import os
+from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DATABASE_URL = os.environ.get("HEALTHTRACK_DATABASE_URL", "sqlite:///./healthtrack.db")
+# Always backend/healthtrack.db, whichever folder the server is started from.
+# (A relative "./healthtrack.db" would silently create a new, empty database
+# when started from another folder, which looks like data loss.)
+DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "healthtrack.db"
+DATABASE_URL = os.environ.get("HEALTHTRACK_DATABASE_URL", f"sqlite:///{DEFAULT_DB_PATH}")
 
 # check_same_thread=False: FastAPI may handle a request on a different thread
 # than the one that opened the SQLite connection. Each request still gets its

@@ -4,12 +4,17 @@ from datetime import datetime, time, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models import SymptomLog, utc_now
+from .models import SymptomLog
 from .schemas import SymptomCreate, TrendPoint
 
 # India Standard Time is a fixed UTC+05:30 with no daylight saving, so a fixed
 # offset is exact and needs no timezone database.
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
+
+
+def utc_now() -> datetime:
+    """The server's clock. Tests replace this to control time without sleeping."""
+    return datetime.now(timezone.utc)
 
 
 def create_symptom(db: Session, data: SymptomCreate) -> SymptomLog:

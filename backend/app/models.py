@@ -6,9 +6,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .database import Base
 
 
-def utc_now() -> datetime:
-    """The server's clock. Tests replace `app.crud.utc_now` to control time without sleeping."""
-    return datetime.now(timezone.utc)
+# Field limits, shared by the API validation (schemas.py) and its error messages.
+PATIENT_ID_MAX_LENGTH = 64
+DESCRIPTION_MAX_LENGTH = 500
 
 
 class UTCDateTime(TypeDecorator):
@@ -22,9 +22,12 @@ class UTCDateTime(TypeDecorator):
     cache_ok = True
 
     def process_bind_param(self, value, dialect):
-        if value is not None:
-            value = value.astimezone(timezone.utc).replace(tzinfo=None)
-        return value
+        if value is None:
+            return value
+        # A datetime without a timezone is ambiguous; refuse it rather than guess.
+        if value.tzinfo is None:
+            raise ValueError("Timestamps must be timezone-aware")
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
 
     def process_result_value(self, value, dialect):
         if value is not None:
@@ -42,8 +45,8 @@ class SymptomLog(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    patient_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
-    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(PATIENT_ID_MAX_LENGTH), index=True, nullable=False)
+    description: Mapped[str] = mapped_column(String(DESCRIPTION_MAX_LENGTH), nullable=False)
     severity: Mapped[int] = mapped_column(Integer, nullable=False)
     # Set by the server in crud.create_symptom, never by the client.
     timestamp: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)

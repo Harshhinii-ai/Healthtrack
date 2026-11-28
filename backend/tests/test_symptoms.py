@@ -377,3 +377,24 @@ def test_empty_trend_returns_empty_list(client, trend_db):  # required test 18
 @pytest.mark.parametrize("days", [0, -5, 366, "abc"])
 def test_trend_rejects_invalid_days(client, days):
     assert trend(client, days=days).status_code == 422
+
+
+# ---------------------------------------------------------------- safety nets
+
+def test_default_database_lives_in_backend_folder():
+    # Independent of the folder the server is started from.
+    from pathlib import Path
+
+    from app.database import DEFAULT_DB_PATH
+
+    assert DEFAULT_DB_PATH == Path(__file__).resolve().parent.parent / "healthtrack.db"
+
+
+def test_timezone_naive_timestamps_are_refused(session_factory):
+    from sqlalchemy.exc import StatementError
+
+    with session_factory() as db:
+        db.add(SymptomLog(patient_id="P-1001", description="x", severity=5,
+                          timestamp=datetime(2026, 11, 20, 9, 0)))  # no tzinfo
+        with pytest.raises(StatementError, match="timezone-aware"):
+            db.commit()

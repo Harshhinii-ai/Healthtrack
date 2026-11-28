@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .database import init_db
+from .errors import describe_validation_errors
 from .routers import symptoms
 
 logger = logging.getLogger("healthtrack")
@@ -57,51 +58,9 @@ app.add_middleware(
 app.include_router(symptoms.router)
 
 
-def _field_name(loc: tuple) -> str:
-    # Pydantic reports locations like ("body", "severity"); drop the "body" part.
-    # Integers are dropped too: for broken JSON the location is a character position.
-    parts = [str(p) for p in loc if p not in ("body", "path", "query") and not isinstance(p, int)]
-    return ".".join(parts) or "request"
-
-
-def _friendly_message(error: dict) -> str:
-    """Turn one Pydantic error into a sentence a patient can understand."""
-    field = _field_name(error["loc"])
-    kind = error["type"]
-
-    if kind == "json_invalid":
-        return "Request body is not valid JSON."
-    if kind in ("model_attributes_type", "dict_type"):
-        return "Request body must be a JSON object."
-    if kind == "missing":
-        return "Request body is required." if field == "request" else f"{field} is required."
-    if kind == "string_type":
-        return f"{field} must be text."
-    if kind == "extra_forbidden":
-        return f"{field} is not an accepted field."
-    if field == "severity":
-        return "Severity must be a whole number from 1 to 10."
-    if field == "description":
-        if kind == "string_too_short":
-            return "Description must not be empty."
-        if kind == "string_too_long":
-            return "Description must be at most 500 characters."
-    if field == "patient_id":
-        if kind == "string_too_short":
-            return "Patient ID must not be empty."
-        if kind == "string_too_long":
-            return "Patient ID must be at most 64 characters."
-        if kind == "string_pattern_mismatch":
-            return "Patient ID may only contain letters, numbers, hyphens and underscores."
-    return f"{field}: {error['msg']}"
-
-
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError):
-    details = [
-        {"field": _field_name(e["loc"]), "message": _friendly_message(e)}
-        for e in exc.errors()
-    ]
+    details = describe_validation_errors(exc.errors())
     return JSONResponse(status_code=422, content={"error": details[0]["message"], "details": details})
 
 

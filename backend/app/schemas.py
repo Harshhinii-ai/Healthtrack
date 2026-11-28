@@ -2,6 +2,8 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
+from .models import DESCRIPTION_MAX_LENGTH, PATIENT_ID_MAX_LENGTH
+
 PATIENT_ID_PATTERN = r"^[A-Za-z0-9_-]+$"
 
 
@@ -16,8 +18,8 @@ class SymptomCreate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    patient_id: str = Field(min_length=1, max_length=64, pattern=PATIENT_ID_PATTERN)
-    description: str = Field(min_length=1, max_length=500)
+    patient_id: str = Field(min_length=1, max_length=PATIENT_ID_MAX_LENGTH, pattern=PATIENT_ID_PATTERN)
+    description: str = Field(min_length=1, max_length=DESCRIPTION_MAX_LENGTH)
     # StrictInt: by default Pydantic would quietly turn "5" into 5 and true into 1.
     # Strict mode only accepts a real JSON integer.
     severity: StrictInt = Field(ge=1, le=10)

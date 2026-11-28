@@ -5,11 +5,12 @@ from sqlalchemy.orm import Session
 
 from .. import crud
 from ..database import get_db
+from ..models import PATIENT_ID_MAX_LENGTH
 from ..schemas import PATIENT_ID_PATTERN, SymptomCreate, SymptomOut, TrendPoint
 
 router = APIRouter(prefix="/api", tags=["symptoms"])
 
-PatientIdPath = Annotated[str, Path(min_length=1, max_length=64, pattern=PATIENT_ID_PATTERN)]
+PatientIdPath = Annotated[str, Path(min_length=1, max_length=PATIENT_ID_MAX_LENGTH, pattern=PATIENT_ID_PATTERN)]
 
 
 @router.post("/symptoms", response_model=SymptomOut, status_code=201)
