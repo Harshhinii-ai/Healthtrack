@@ -7,7 +7,7 @@ from .database import Base
 
 
 def utc_now() -> datetime:
-    """The server's clock. Tests patch this to control time instead of sleeping."""
+    """The server's clock. Tests replace `app.crud.utc_now` to control time without sleeping."""
     return datetime.now(timezone.utc)
 
 
@@ -45,5 +45,5 @@ class SymptomLog(Base):
     patient_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     description: Mapped[str] = mapped_column(String(500), nullable=False)
     severity: Mapped[int] = mapped_column(Integer, nullable=False)
-    # Set by the server, never by the client, so a patient can't back-date entries.
-    timestamp: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utc_now)
+    # Set by the server in crud.create_symptom, never by the client.
+    timestamp: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
