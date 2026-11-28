@@ -398,3 +398,18 @@ def test_timezone_naive_timestamps_are_refused(session_factory):
                           timestamp=datetime(2026, 11, 20, 9, 0)))  # no tzinfo
         with pytest.raises(StatementError, match="timezone-aware"):
             db.commit()
+
+
+@pytest.mark.parametrize("bad_row", [
+    {"severity": 0, "description": "x"},
+    {"severity": 11, "description": "x"},
+    {"severity": 5, "description": "   "},
+])
+def test_database_check_constraints_reject_invalid_rows(session_factory, bad_row):
+    # Bypasses the API entirely: the database itself is the last line of defence.
+    from sqlalchemy.exc import IntegrityError
+
+    with session_factory() as db:
+        db.add(SymptomLog(patient_id="P-1001", timestamp=datetime(2026, 11, 20, tzinfo=timezone.utc), **bad_row))
+        with pytest.raises(IntegrityError, match="CHECK constraint failed"):
+            db.commit()

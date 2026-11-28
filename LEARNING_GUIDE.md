@@ -1,6 +1,22 @@
 # HealthTrack Learning Guide
 
 My notes on how the project works, written so I can explain it in my own words.
+Each section ends with likely interview questions.
+
+**Contents:**
+[1. Big picture](#1-the-big-picture) ·
+[2. Tools](#2-tools-phase-2) ·
+[3. Setup](#3-project-setup-phase-3) ·
+[4. Database](#4-database-and-data-model-phase-4) ·
+[5. API](#5-validation-and-api-endpoints-phase-5) ·
+[6. Tests](#6-automated-tests-phase-6) ·
+[7. React](#7-react-frontend-phase-7) ·
+[8. Integration](#8-connecting-frontend-and-backend-phase-8) ·
+[9. Trend](#9-trend-chart-and-summary-cards-phase-9) ·
+[10. Edge cases](#10-error-handling-and-edge-cases-phase-10) ·
+[11. Verification](#11-final-verification-phase-11) ·
+[12. Review](#12-architecture-security-and-code-quality-review-phase-12) ·
+[13. Git & GitHub](#13-git-and-github-phase-13)
 
 ## 1. The big picture
 
@@ -660,3 +676,29 @@ and PostgreSQL instead of SQLite.
 **Q: Did you find anything in your own code review?** Yes. The most serious was that the
 database path depended on which folder the server was started from, which could
 look like data loss. I made it an absolute path and added a test.
+
+## 13. Git and GitHub (Phase 13)
+
+### Key terms
+- **Git:** a save-point system for code on my laptop. Each **commit** is a labelled
+  snapshot with a message saying what changed and why.
+- **GitHub:** a website that hosts git repositories online so others can see them.
+  **Pushing** uploads my commits there.
+- **Remote:** the online copy's address (e.g. `origin` → my GitHub repo).
+- **Conventional commit messages:** a prefix saying what kind of change it is:
+  `feat:` new feature · `fix:` bug fix · `test:` tests · `refactor:` restructure
+  without changing behaviour · `docs:` documentation · `chore:` setup/maintenance.
+
+### Why my history looks the way it does
+Commits follow the build phases, so a reviewer can read the project's story:
+data model → API → tests → UI → integration → trend → fixes → review → docs. Each
+commit leaves the tests passing.
+
+### Interview Q&A
+**Q: Why many small commits instead of one big one?** Each commit is one idea, so it's
+easy to review, understand and undo if needed. The history shows how the project
+was built.
+
+**Q: What did you make sure never went into git?** The database file (patient data),
+`.venv` and `node_modules` (huge and re-installable), build output and any `.env`
+secrets, via `.gitignore`.
